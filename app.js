@@ -1,62 +1,90 @@
-const apiKey = "YOUR_API_KEY";
+const API_KEY = "YOUR_API_KEY";
 
-const searchBtn = document.getElementById("searchBtn");
-const cityInput = document.getElementById("cityInput");
+function WeatherApp(){
 
-async function getWeather(city) {
+    this.cityInput = document.getElementById("city-input");
+    this.searchBtn = document.getElementById("search-btn");
+    this.currentWeather = document.getElementById("current-weather");
+    this.forecastContainer = document.getElementById("forecast");
 
-  const loading = document.getElementById("loading");
-  const error = document.getElementById("error");
-
-  loading.style.display = "block";
-  error.textContent = "";
-
-  try {
-
-    const url = `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${apiKey}&units=metric`;
-
-    const response = await axios.get(url);
-
-    displayWeather(response.data);
-
-  } catch (err) {
-
-    error.textContent = "City not found. Please enter a valid city.";
-
-  } finally {
-
-    loading.style.display = "none";
-
-  }
+    this.searchBtn.addEventListener("click", this.handleSearch.bind(this));
 }
 
-function displayWeather(data){
+WeatherApp.prototype.handleSearch = function(){
 
-  document.getElementById("city").textContent = data.name;
+    const city = this.cityInput.value.trim();
 
-  document.getElementById("temp").textContent =
-    `Temperature: ${data.main.temp} °C`;
+    if(city === ""){
+        alert("Please enter a city");
+        return;
+    }
 
-  document.getElementById("description").textContent =
-    data.weather[0].description;
+    this.fetchWeather(city);
+};
 
-  const icon = data.weather[0].icon;
+WeatherApp.prototype.fetchWeather = function(city){
 
-  document.getElementById("icon").src =
-  `https://openweathermap.org/img/wn/${icon}@2x.png`;
+    const currentWeatherURL =
+    `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${API_KEY}&units=metric`;
 
-}
+    const forecastURL =
+    `https://api.openweathermap.org/data/2.5/forecast?q=${city}&appid=${API_KEY}&units=metric`;
 
-searchBtn.addEventListener("click", () => {
+    Promise.all([
+        fetch(currentWeatherURL).then(res => res.json()),
+        fetch(forecastURL).then(res => res.json())
+    ])
 
-  const city = cityInput.value.trim();
+    .then(([currentData, forecastData]) => {
 
-  if(city === ""){
-    document.getElementById("error").textContent =
-    "Please enter a city name";
-    return;
-  }
+        this.displayCurrentWeather(currentData);
+        this.displayForecast(forecastData);
 
-  getWeather(city);
+    })
 
-});
+    .catch(error => {
+        console.log("Error:", error);
+    });
+};
+
+WeatherApp.prototype.displayCurrentWeather = function(data){
+
+    this.currentWeather.innerHTML = `
+        <h2>${data.name}</h2>
+        <p>Temperature: ${data.main.temp} °C</p>
+        <p>${data.weather[0].description}</p>
+        <img src="https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png">
+    `;
+};
+
+WeatherApp.prototype.displayForecast = function(data){
+
+    this.forecastContainer.innerHTML = "";
+
+    const dailyForecast = data.list.filter(item =>
+        item.dt_txt.includes("12:00:00")
+    );
+
+    dailyForecast.slice(0,5).forEach(day => {
+
+        const date = new Date(day.dt_txt);
+
+        const dayName = date.toLocaleDateString("en-US",{
+            weekday:"short"
+        });
+
+        const card = document.createElement("div");
+        card.classList.add("forecast-card");
+
+        card.innerHTML = `
+            <h3>${dayName}</h3>
+            <img src="https://openweathermap.org/img/wn/${day.weather[0].icon}@2x.png">
+            <p>${day.main.temp} °C</p>
+            <p>${day.weather[0].description}</p>
+        `;
+
+        this.forecastContainer.appendChild(card);
+    });
+};
+
+new WeatherApp();

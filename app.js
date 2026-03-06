@@ -1,39 +1,62 @@
-const API_KEY = "YOUR_API_KEY_HERE";
+const apiKey = "YOUR_API_KEY";
 
-function getWeather(city) {
+const searchBtn = document.getElementById("searchBtn");
+const cityInput = document.getElementById("cityInput");
 
-  const url = `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${API_KEY}&units=metric`;
+async function getWeather(city) {
 
-  axios.get(url)
-    .then(function(response) {
+  const loading = document.getElementById("loading");
+  const error = document.getElementById("error");
 
-      console.log(response.data);
+  loading.style.display = "block";
+  error.textContent = "";
 
-      const data = response.data;
+  try {
 
-      displayWeather(data);
+    const url = `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${apiKey}&units=metric`;
 
-    })
-    .catch(function(error) {
+    const response = await axios.get(url);
 
-      console.log("Error fetching weather:", error);
+    displayWeather(response.data);
 
-    });
+  } catch (err) {
+
+    error.textContent = "City not found. Please enter a valid city.";
+
+  } finally {
+
+    loading.style.display = "none";
+
+  }
 }
 
-function displayWeather(data) {
+function displayWeather(data){
 
-  const city = data.name;
-  const temp = data.main.temp;
-  const description = data.weather[0].description;
+  document.getElementById("city").textContent = data.name;
+
+  document.getElementById("temp").textContent =
+    `Temperature: ${data.main.temp} °C`;
+
+  document.getElementById("description").textContent =
+    data.weather[0].description;
+
   const icon = data.weather[0].icon;
 
-  document.getElementById("city").innerText = city;
-  document.getElementById("temp").innerText = temp + " °C";
-  document.getElementById("description").innerText = description;
-
   document.getElementById("icon").src =
-    `https://openweathermap.org/img/wn/${icon}@2x.png`;
+  `https://openweathermap.org/img/wn/${icon}@2x.png`;
+
 }
 
-getWeather("London");
+searchBtn.addEventListener("click", () => {
+
+  const city = cityInput.value.trim();
+
+  if(city === ""){
+    document.getElementById("error").textContent =
+    "Please enter a city name";
+    return;
+  }
+
+  getWeather(city);
+
+});
